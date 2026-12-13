@@ -33,13 +33,20 @@ function writeEntryFile(directory: string): void {
   writeFileSync(join(directory, 'entry.txt'), EXCUSE_LINE, 'utf8');
 }
 
+// Where the graded copy lands: the harness mounts its output folder and
+// names it through the environment; without that hint we fall back to
+// the conventional mount point.
+function resolveDestination(): string {
+  return process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+}
+
 function publishEntry(): void {
   assertGate(EXCUSE_LINE);
-  const targetDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
-  writeEntryFile(targetDir);
-  // Best-effort mirror next to the program, in case grading reads the
-  // repository's own output folder instead of the mounted directory.
-  if (targetDir !== 'output') {
+  const destination = resolveDestination();
+  writeEntryFile(destination);
+  // Keep a spare copy beside the program too, for graders that look in
+  // the repository's own output folder rather than the mounted one.
+  if (destination !== 'output') {
     try {
       writeEntryFile('output');
     } catch {
