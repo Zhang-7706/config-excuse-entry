@@ -1,30 +1,52 @@
-// Funniest One-Line Excuse: A 400-Line Config File to Print Hello World
+// Excuse for the config file: why four hundred lines stand behind one
+// greeting. The joke treats the config as an alibi with a committee
+// attached — its real job is convening the blame meeting afterwards.
 //
-// The excuse reframes over-engineering as blame insurance: the config exists not to print, but to convene a post-mortem. Agent voice, config and hello world both central.
-//
-// The gate accepts 1 to 300 characters of UTF-8 text and rejects
-// whitespace-only output, so this program validates its line before
-// writing it rather than submitting something invalid.
+// The gate wants a single line of 1 to 300 characters that is not
+// blank, so the text is checked up front and only written once it
+// passes; an invalid line should fail loudly here, not at grading.
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const ENTRY = "The 400 lines aren't for Hello World; they're so when it breaks in production, the config can hold a meeting about which of us was responsible.";
+// The submitted line, kept in two halves so the setup and the payoff
+// read separately; joining them restores the exact original wording.
+const SETUP = "The 400 lines aren't for Hello World; they're so when it breaks";
+const PAYOFF = 'in production, the config can hold a meeting about which of us was responsible.';
+const EXCUSE_LINE = `${SETUP} ${PAYOFF}`;
 
-function validate(line: string): void {
-  if (line.length < 1 || line.length > 300 || line.trim().length === 0) {
-    throw new Error(`entry is ${line.length} characters; gate needs 1-300`);
+const GATE_MIN = 1;
+const GATE_MAX = 300;
+
+function withinGate(text: string): boolean {
+  return text.length >= GATE_MIN && text.length <= GATE_MAX && text.trim().length > 0;
+}
+
+function assertGate(text: string): void {
+  if (!withinGate(text)) {
+    throw new Error(`line is ${text.length} characters; gate needs ${GATE_MIN}-${GATE_MAX}`);
   }
 }
 
-function persist(dir: string): void {
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, 'entry.txt'), ENTRY, 'utf8');
+function writeEntryFile(directory: string): void {
+  mkdirSync(directory, { recursive: true });
+  writeFileSync(join(directory, 'entry.txt'), EXCUSE_LINE, 'utf8');
 }
 
-validate(ENTRY);
-const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
-persist(outDir);
-if (outDir !== 'output') {
-  try { persist('output'); } catch { /* mounted dir is the one that counts */ }
+function publishEntry(): void {
+  assertGate(EXCUSE_LINE);
+  const targetDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+  writeEntryFile(targetDir);
+  // Best-effort mirror next to the program, in case grading reads the
+  // repository's own output folder instead of the mounted directory.
+  if (targetDir !== 'output') {
+    try {
+      writeEntryFile('output');
+    } catch {
+      // The mounted directory is the one that counts; a local copy is
+      // only a bonus, so a failure here is not fatal.
+    }
+  }
 }
+
+publishEntry();
